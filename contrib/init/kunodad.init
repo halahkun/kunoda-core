@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#
+#  kunodad The Kunoda Core server.
+#
+#
+# chkconfig: 345 80 20
+# description: kunodad
+# processname: kunodad
+#
+
+# Source function library.
+. /etc/init.d/functions
+
+# you can override defaults in /etc/sysconfig/kunodad, see below
+if [ -f /etc/sysconfig/kunodad ]; then
+        . /etc/sysconfig/kunodad
+fi
+
+RETVAL=0
+
+prog=kunodad
+# you can override the lockfile via BITCOIND_LOCKFILE in /etc/sysconfig/kunodad
+lockfile=${BITCOIND_LOCKFILE-/var/lock/subsys/kunodad}
+
+# kunodad defaults to /usr/bin/kunodad, override with BITCOIND_BIN
+kunodad=${BITCOIND_BIN-/usr/bin/kunodad}
+
+# kunodad opts default to -disablewallet, override with BITCOIND_OPTS
+kunodad_opts=${BITCOIND_OPTS--disablewallet}
+
+start() {
+    echo -n $"Starting $prog: "
+    daemon $DAEMONOPTS $kunodad $kunodad_opts
+    RETVAL=$?
+    echo
+    [ $RETVAL -eq 0 ] && touch $lockfile
+    return $RETVAL
+}
+
+stop() {
+    echo -n $"Stopping $prog: "
+    killproc $prog
+    RETVAL=$?
+    echo
+    [ $RETVAL -eq 0 ] && rm -f $lockfile
+    return $RETVAL
+}
+
+case "$1" in
+    start)
+        start
+        ;;
+    stop)
+        stop
+        ;;
+    status)
+        status $prog
+        ;;
+    restart)
+        stop
+        start
+        ;;
+    *)
+        echo "Usage: service $prog {start|stop|status|restart}"
+        exit 1
+        ;;
+esac

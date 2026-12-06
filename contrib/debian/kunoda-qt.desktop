@@ -1,0 +1,13 @@
+[Desktop Entry]
+Encoding=UTF-8
+Name=Kunoda Core
+Comment=Kunoda P2P Cryptocurrency
+Comment[de]=Verbinde mit dem Kunoda peer-to-peer Netzwerk
+Comment[fr]=Kunoda, monnaie virtuelle cryptographique pair à pair
+Comment[tr]=Kunoda, eşten eşe kriptografik sanal para birimi
+Exec=kunoda-qt %u
+Terminal=false
+Type=Application
+Icon=kunoda128
+MimeType=x-scheme-handler/kunoda;
+Categories=Office;Finance;

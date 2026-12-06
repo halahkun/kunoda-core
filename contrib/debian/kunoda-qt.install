@@ -1,0 +1,6 @@
+usr/local/bin/kunoda-qt usr/bin
+share/pixmaps/kunoda32.xpm usr/share/pixmaps
+share/pixmaps/kunoda16.xpm usr/share/pixmaps
+share/pixmaps/kunoda128.png usr/share/pixmaps
+debian/kunoda-qt.desktop usr/share/applications
+debian/kunoda-qt.protocol usr/share/kde4/services/

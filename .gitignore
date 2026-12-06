@@ -1,0 +1,70 @@
+# Rust
+rust/target/
+**/*.rs.bk
+
+# Hasil autotools (dibuat ulang lewat ./autogen.sh)
+autom4te.cache/
+/configure
+Makefile
+!depends/Makefile
+Makefile.in
+aclocal.m4
+config.log
+config.status
+libtool
+stamp-h1
+src/config/*-config.h
+src/config/*-config.h.in
+.deps/
+.libs/
+.dirstamp
+*.o
+*.a
+*.la
+*.lo
+
+# Hasil Qt
+moc_*.cpp
+*.moc
+src/qt/forms/ui_*.h
+qrc_*.cpp
+
+# Binary hasil build
+*.exe
+
+# Data wallet dan rahasia
+wallet.dat
+powcache.dat
+blk*.dat
+*.pem
+.env
+debug.log
+
+# Depends dan IDE
+depends/built/
+depends/work/
+depends/sources/
+depends/x86_64-w64-mingw32/
+.vscode/
+.idea/
+alertkey.hex
+libkunodaconsensus.pc
+
+# Cadangan dan sementara
+*~
+*.bak
+*.shadow
+*.rustprimary
+src/qt/res/RCa*
+
+# Dibuat oleh configure
+src/obj/build.h
+src/secp256k1/src/libsecp256k1-config.h
+src/univalue/univalue-config.h
+src/secp256k1/libsecp256k1.pc
+src/univalue/pc/libunivalue.pc
+src/univalue/pc/libunivalue-uninstalled.pc
+test/config.ini
+contrib/devtools/split-debug.sh
+share/qt/Info.plist
+share/setup.nsi

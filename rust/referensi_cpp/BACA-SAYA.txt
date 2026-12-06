@@ -1,0 +1,4 @@
+Salinan acuan C++ asli (tidak dikompilasi oleh build wallet).
+hash_selection.h/.cpp : HashSelection, coreHash, cnHash asli.
+HashGR_dari_hash.h.txt : template HashGR asli dari src/hash.h.
+Dipakai oleh rust/diff_test.cpp untuk membandingkan Rust dengan C++ asli.

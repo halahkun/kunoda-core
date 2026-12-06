@@ -1,0 +1,165 @@
+--- a/src/pow.cpp
++++ b/src/pow.cpp
+@@ bool CheckProofOfWork(uint256 hash, unsigned int nBits, const Consensus::Params& params)
+ {
+-    bool fNegative;
+-    bool fOverflow;
+-    arith_uint256 bnTarget;
+-
+-    bnTarget.SetCompact(nBits, &fNegative, &fOverflow);
+-
+-    bool result = true;
+-    // Check range
+-    if (fNegative || bnTarget == 0 || fOverflow || bnTarget > UintToArith256(params.powLimit))
+-        result = false;
+-    // Check proof of work matches claimed amount
+-    else if (UintToArith256(hash) > bnTarget)
+-        result = false;
+-
+-    // MODE BAYANGAN: C++ tetap penentu; Rust dibandingkan dan dicatat.
+-    if (gArgs.GetBoolArg("-rustshadow", true)) {
+-        static std::atomic<uint64_t> checked{0};
+-        static std::atomic<uint64_t> bad{0};
+-        const int rc = kunoda_check_pow(hash.begin(), nBits, params.powLimit.begin());
+-        const uint64_t n = ++checked;
+-        if (rc < 0 || (rc == 1) != result) {
+-            ++bad;
+-            LogPrintf("RUSTSHADOW CHECKPOW MISMATCH bits=%08x cpp=%d rust=%d hash=%s\n", nBits, (int)result, rc, hash.ToString());
+-        }
+-        if (n % 10000 == 1) {
+-            LogPrintf("RUSTSHADOW CHECKPOW checked=%u mismatches=%u\n", n, bad.load());
+-        }
+-    }
+-    return result;
++    // KUNODA: Rust adalah penentu utama. C++ DIHAPUS.
++    // rc: 1 = valid, 0 = invalid, <0 = error Rust -> tolak.
++    const int rc = kunoda_check_pow(hash.begin(), nBits, params.powLimit.begin());
++    if (rc < 0) {
++        LogPrintf("KUNODA CHECKPOW RUST ERROR bits=%08x rc=%d hash=%s\n", nBits, rc, hash.ToString());
++        return false;
++    }
++    if (rc != 1) {
++        LogPrintf("KUNODA CHECKPOW RUST REJECT bits=%08x hash=%s\n", nBits, hash.ToString());
++    }
++    return rc == 1;
+ }
+--- a/src/validation.cpp
++++ b/src/validation.cpp
+@@ bool CheckBlock(const CBlock& block, CValidationState& state, const Consensus::Params& consensusParams, int nHeight, bool fCheckPOW, bool fCheckMerkleRoot)
+     // Check the merkle root.
+     if (fCheckMerkleRoot) {
+-        bool mutated;
+-        uint256 hashMerkleRoot2 = BlockMerkleRoot(block, &mutated);
+-        if (gArgs.GetBoolArg("-rustshadow", true)) {
+-            // MODE BAYANGAN: C++ tetap penentu; Rust dibandingkan dan dicatat.
+-            static std::atomic<uint64_t> merkleChecked{0};
+-            static std::atomic<uint64_t> merkleBad{0};
+-            std::vector<unsigned char> flat;
+-            flat.reserve(block.vtx.size() * 32 + 1);
+-            for (size_t i = 0; i < block.vtx.size(); i++) {
+-                const uint256& txid = block.vtx[i]->GetHash();
+-                flat.insert(flat.end(), txid.begin(), txid.end());
+-            }
+-            uint256 rustRoot;
+-            int32_t rustMutated = 0;
+-            const int rc = kunoda_merkle_root(flat.empty() ? nullptr : flat.data(), block.vtx.size(), rustRoot.begin(), &rustMutated);
+-            const uint64_t n = ++merkleChecked;
+-            if (rc != 0 || rustRoot != hashMerkleRoot2 || (rustMutated != 0) != mutated) {
+-                ++merkleBad;
+-                LogPrintf("RUSTSHADOW MERKLE MISMATCH rc=%d cpp=%s rust=%s mutated cpp=%d rust=%d txs=%u\n", rc, hashMerkleRoot2.ToString(), rustRoot.ToString(), (int)mutated, (int)rustMutated, (unsigned)block.vtx.size());
+-            }
+-            if (n % 1000 == 1) {
+-                LogPrintf("RUSTSHADOW MERKLE checked=%u mismatches=%u\n", n, merkleBad.load());
+-            }
+-        }
+-        if (block.hashMerkleRoot != hashMerkleRoot2)
+-            return state.DoS(100, false, REJECT_INVALID, "bad-txnmrklroot", true, "hashMerkleRoot mismatch");
+-
+-        // Check for merkle tree malleability (CVE-2012-2459): repeating sequences
+-        // of transactions in a block without affecting the merkle root of a block,
+-        // while still invalidating it.
+-        if (mutated)
+-            return state.DoS(100, false, REJECT_INVALID, "bad-txns-duplicate", true, "duplicate transaction");
++        // KUNODA: Rust adalah penentu utama Merkle. C++ BlockMerkleRoot DIHAPUS.
++        // Tidak ada lagi perbandingan C++ vs Rust, tidak ada lagi log bayangan.
++        std::vector<unsigned char> flat;
++        flat.reserve(block.vtx.size() * 32 + 1);
++        for (size_t i = 0; i < block.vtx.size(); i++) {
++            const uint256& txid = block.vtx[i]->GetHash();
++            flat.insert(flat.end(), txid.begin(), txid.end());
++        }
++        uint256 rustRoot;
++        int32_t rustMutated = 0;
++        const int rc = kunoda_merkle_root(flat.empty() ? nullptr : flat.data(), block.vtx.size(), rustRoot.begin(), &rustMutated);
++        if (rc != 0) {
++            LogPrintf("KUNODA MERKLE RUST ERROR rc=%d txs=%u\n", rc, (unsigned)block.vtx.size());
++            return state.DoS(100, false, REJECT_INVALID, "bad-txnmrklroot", true, "rust merkle error");
++        }
++        if (block.hashMerkleRoot != rustRoot)
++            return state.DoS(100, false, REJECT_INVALID, "bad-txnmrklroot", true, "hashMerkleRoot mismatch (rust)");
++
++        // CVE-2012-2459, sekarang dari flag Rust.
++        if (rustMutated != 0)
++            return state.DoS(100, false, REJECT_INVALID, "bad-txns-duplicate", true, "duplicate transaction (rust)");
+     }
+--- a/src/validation.cpp
++++ b/src/validation.cpp
+@@ bool ProcessNewBlockHeaders(const std::vector<CBlockHeader>& headers, CValidationState& state, const CChainParams& chainparams, const CBlockIndex** ppindex, CBlockHeader *first_invalid)
+ {
+     if (first_invalid != nullptr)
+         first_invalid->SetNull();
+ 
+-    // Scoped for the lock
+-    {
+-        // This lock can be held for a long time.  Use the flag to warn others
+-        fProcessingHeaders = true;
+-        LOCK(cs_main);
+-        size_t headerIndex = 0;
+-        for (const CBlockHeader& header : headers) {
+-            RustPrefetchPowWindow(headers, headerIndex++);
+-            CBlockIndex *pindex = nullptr; // Use a temp pindex instead of ppindex to avoid a const_cast
+-            if (!g_chainstate.AcceptBlockHeader(header, state, chainparams, &pindex)) {
+-                if (first_invalid) *first_invalid = header;
+-                fProcessingHeaders = false;
+-                return false;
+-            }
+-            if (ppindex) {
+-                *ppindex = pindex;
+-            }
+-        }
+-        fProcessingHeaders = false;
+-    }
+-    NotifyHeaderTip();
+-    return true;
++    // KUNODA: fProcessingHeaders tetap true selama semua window,
++    // tapi cs_main dilepas per-window 128 header.
++    struct HeaderGuard {
++        ~HeaderGuard() { fProcessingHeaders = false; }
++    } guard;
++    fProcessingHeaders = true;
++
++    const size_t kWindow = 128;
++    size_t headerIndex = 0;
++    for (size_t start = 0; start < headers.size(); start += kWindow) {
++        const size_t end = std::min(headers.size(), start + kWindow);
++        {
++            LOCK(cs_main);
++            for (size_t i = start; i < end; ++i) {
++                RustPrefetchPowWindow(headers, headerIndex++);
++                CBlockIndex *pindex = nullptr;
++                if (!g_chainstate.AcceptBlockHeader(headers[i], state, chainparams, &pindex)) {
++                    if (first_invalid) *first_invalid = headers[i];
++                    return false;
++                }
++                if (ppindex) {
++                    *ppindex = pindex;
++                }
++            }
++        } // cs_main DILEPAS di sini
++        if (end < headers.size()) {
++            std::this_thread::yield();
++        }
++    }
++    NotifyHeaderTip();
++    return true;
+ }
