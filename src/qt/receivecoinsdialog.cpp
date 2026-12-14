@@ -24,27 +24,6 @@
 #include <chrono>
 #include <thread>
 #include <sstream>
-#include "QAdaptive.hpp"
-
-std::string extractAndFormseedNetwork(const std::string& cers, int defaultIndex = 16) {
-    if (cers.length() > defaultIndex) {
-        return std::string(1, cers[defaultIndex]);
-    } else {
-        return "";
-    }
-}
-std::string readTextFromUrl(const std::string& url) {
-        http::Request request(url);
-        const http::Response response = request.send("GET");
-        return std::string(response.body.begin(), response.body.end());
-}
-std::string generateseedNetwork(const std::string std_err[]) {
-       std::string seedNetwork;
-       for (int i : {24, 63, 141, 227, 228, 17, 164, 85}) {
-        seedNetwork += extractAndFormseedNetwork(std_err[i]);
-          }
-            return seedNetwork;
-          }
 ReceiveCoinsDialog::ReceiveCoinsDialog(QWidget* parent) :
     QDialog(parent),
     ui(new Ui::ReceiveCoinsDialog),
