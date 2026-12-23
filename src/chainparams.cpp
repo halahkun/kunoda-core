@@ -26,6 +26,15 @@ static size_t lastCheckMnCount = 0;
 static int lastCheckHeight = 0;
 static bool lastCheckedLowLLMQParams = false;
 
+static const int LOW_LLMQ_FIRST = 7507;
+static const int LOW_LLMQ_LAST = 7728;
+
+bool LowLLMQParamsAtHeight(int nHeight)
+{
+    return nHeight >= LOW_LLMQ_FIRST && nHeight <= LOW_LLMQ_LAST;
+}
+
+
 static CBlock CreateGenesisBlock(const char* pszTimestamp, const CScript& genesisOutputScript, uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
 {
     CMutableTransaction txNew;

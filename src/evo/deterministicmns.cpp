@@ -757,7 +757,7 @@ bool CDeterministicMNManager::BuildNewListFromBlock(const CBlock& block, const C
             newList.UpdateMN(dmn->proTxHash, newState);
         }
     });
-    bool isDecrease = sporkManager.IsSporkActive(SPORK_21_LOW_LLMQ_PARAMS) ? nHeight % 30 == 0 : nHeight % 2 == 0;
+    bool isDecrease = LowLLMQParamsAtHeight(nHeight) ? nHeight % 30 == 0 : nHeight % 2 == 0;
     if(isDecrease) {
         DecreasePoSePenalties(newList);
     }
@@ -955,7 +955,7 @@ bool CDeterministicMNManager::BuildNewListFromBlock(const CBlock& block, const C
     }
 
     mnListRet = std::move(newList);
-    UpdateLLMQParams(mnListRet.GetAllMNsCount(), nHeight, sporkManager.IsSporkActive(SPORK_21_LOW_LLMQ_PARAMS));
+    UpdateLLMQParams(mnListRet.GetAllMNsCount(), nHeight, LowLLMQParamsAtHeight(nHeight));
     return true;
 }
 
@@ -1063,7 +1063,7 @@ CDeterministicMNList CDeterministicMNManager::GetListForBlock(const CBlockIndex*
         }
     }
     // is this needed?
-    UpdateLLMQParams(snapshot.GetAllMNsCount(), snapshot.GetHeight(), sporkManager.IsSporkActive(SPORK_21_LOW_LLMQ_PARAMS));
+    UpdateLLMQParams(snapshot.GetAllMNsCount(), snapshot.GetHeight(), LowLLMQParamsAtHeight(snapshot.GetHeight()));
     return snapshot;
 }
 

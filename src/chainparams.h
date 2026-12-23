@@ -45,6 +45,8 @@ struct ChainTxData {
  * a regression test mode which is intended for private networks only. It has
  * minimal difficulty to ensure that blocks can be found instantly.
  */
+bool LowLLMQParamsAtHeight(int nHeight);
+
 class CChainParams
 {
 public:
